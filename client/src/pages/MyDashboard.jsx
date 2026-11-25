@@ -19,6 +19,8 @@ import { Link, useNavigate } from "react-router-dom";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const TASK_API_URL = `${API_URL}/api/tasks`;
+const LEAVE_API_URL = `${API_URL}/api/leave-requests`;
+const LEAVE_TYPE_API_URL = `${API_URL}/api/leave-types`;
 
 function MyDashboard() {
   const navigate = useNavigate();
@@ -42,6 +44,21 @@ function MyDashboard() {
 
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
+
+  // Request leave states
+  const [showLeaveRequest, setShowLeaveRequest] = useState(false);
+  const [leaveTypes, setLeaveTypes] = useState([]);
+  const [leaveTypesLoading, setLeaveTypesLoading] = useState(false);
+  const [leaveSubmitting, setLeaveSubmitting] = useState(false);
+  const [leaveMessage, setLeaveMessage] = useState("");
+  const [leaveError, setLeaveError] = useState("");
+
+  const [leaveData, setLeaveData] = useState({
+    leaveTypeId: "",
+    startDate: "",
+    endDate: "",
+    reason: "",
+  });
 
   // Fetch assigned tasks
   const fetchMyTasks = useCallback(async () => {
@@ -155,6 +172,110 @@ function MyDashboard() {
     }
   };
 
+  // Open leave request modal and load leave types
+  const handleOpenLeaveRequest = async () => {
+    setLeaveMessage("");
+    setLeaveError("");
+    setShowLeaveRequest(true);
+    setLeaveTypesLoading(true);
+
+    try {
+      const response = await axios.get(LEAVE_TYPE_API_URL, {
+        withCredentials: true,
+      });
+
+      const returnedTypes =
+        response.data.leaveTypes || response.data.leaveType || response.data;
+
+      setLeaveTypes(Array.isArray(returnedTypes) ? returnedTypes : []);
+    } catch (err) {
+      console.error("Leave type loading error:", err);
+      setLeaveTypes([]);
+
+      setLeaveError(
+        err.response?.data?.message || "Unable to load leave types.",
+      );
+    } finally {
+      setLeaveTypesLoading(false);
+    }
+  };
+
+  // Handle leave form input
+  const handleLeaveInputChange = (e) => {
+    const { name, value } = e.target;
+
+    setLeaveData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setLeaveMessage("");
+    setLeaveError("");
+  };
+
+  // Submit leave request
+  const handleLeaveSubmit = async (e) => {
+    e.preventDefault();
+
+    setLeaveMessage("");
+    setLeaveError("");
+
+    if (!employee?._id) {
+      setLeaveError("Unable to identify your employee profile.");
+      return;
+    }
+
+    if (
+      !leaveData.leaveTypeId ||
+      !leaveData.startDate ||
+      !leaveData.endDate ||
+      !leaveData.reason.trim()
+    ) {
+      setLeaveError("Please fill in all fields.");
+      return;
+    }
+
+    if (leaveData.endDate < leaveData.startDate) {
+      setLeaveError("End date cannot be earlier than start date.");
+      return;
+    }
+
+    try {
+      setLeaveSubmitting(true);
+
+      const response = await axios.post(
+        LEAVE_API_URL,
+        {
+          employeeId: employee._id,
+          leaveTypeId: leaveData.leaveTypeId,
+          startDate: leaveData.startDate,
+          endDate: leaveData.endDate,
+          reason: leaveData.reason.trim(),
+        },
+        { withCredentials: true },
+      );
+
+      setLeaveMessage(
+        response.data.message || "Leave request submitted successfully.",
+      );
+
+      setLeaveData({
+        leaveTypeId: "",
+        startDate: "",
+        endDate: "",
+        reason: "",
+      });
+    } catch (err) {
+      console.error("Leave request submission error:", err);
+
+      setLeaveError(
+        err.response?.data?.message || "Unable to submit leave request.",
+      );
+    } finally {
+      setLeaveSubmitting(false);
+    }
+  };
+
   // Logout
   const handleLogout = async () => {
     try {
@@ -230,8 +351,6 @@ function MyDashboard() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Navbar */}
-
-      {/* Navbar */}
       <nav className="bg-white border-b px-6 py-4 flex justify-between items-center">
         <div>
           <h1 className="text-xl font-bold text-gray-800">
@@ -241,6 +360,16 @@ function MyDashboard() {
         </div>
 
         <div className="flex items-center gap-3">
+          {/* Request Leave */}
+          <button
+            type="button"
+            onClick={handleOpenLeaveRequest}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition"
+          >
+            <CalendarDays size={18} />
+            <span>Request Leave</span>
+          </button>
+
           {/* Profile Dropdown */}
           <div className="relative">
             <button
@@ -422,6 +551,182 @@ function MyDashboard() {
         </div>
       )}
 
+      {/* Request Leave Modal */}
+      {showLeaveRequest && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6 my-8">
+            {/* Modal Header */}
+            <div className="flex justify-between items-center mb-5">
+              <div className="flex items-center gap-3">
+                <div className="bg-blue-100 text-blue-600 p-3 rounded-lg">
+                  <CalendarDays size={22} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-800">
+                    Request Leave
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Submit a leave request to your Admin.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowLeaveRequest(false)}
+                className="text-gray-400 hover:text-gray-700 text-2xl"
+                aria-label="Close leave request"
+              >
+                ×
+              </button>
+            </div>
+
+            {/* Leave Request Form */}
+            <form onSubmit={handleLeaveSubmit} className="space-y-4">
+              {/* Employee - automatically assigned */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Employee
+                </label>
+
+                <input
+                  type="text"
+                  value={`${employee.firstName} ${employee.lastName} (${employee.employeeId})`}
+                  readOnly
+                  className="w-full border rounded-lg px-4 py-3 bg-gray-100 text-gray-600 cursor-not-allowed"
+                />
+              </div>
+
+              {/* Leave Type */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Leave Type
+                </label>
+
+                <select
+                  name="leaveTypeId"
+                  value={leaveData.leaveTypeId}
+                  onChange={handleLeaveInputChange}
+                  className="w-full border rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                  disabled={leaveTypesLoading}
+                >
+                  <option value="">
+                    {leaveTypesLoading
+                      ? "Loading leave types..."
+                      : "Select leave type"}
+                  </option>
+
+                  {leaveTypes
+                    .filter((type) => type.isActive !== false)
+                    .map((type) => (
+                      <option key={type._id} value={type._id}>
+                        {type.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              {/* Start Date and End Date */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Start Date
+                  </label>
+
+                  <input
+                    type="date"
+                    name="startDate"
+                    value={leaveData.startDate}
+                    onChange={handleLeaveInputChange}
+                    min={new Date().toISOString().split("T")[0]}
+                    className="w-full border rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    End Date
+                  </label>
+
+                  <input
+                    type="date"
+                    name="endDate"
+                    value={leaveData.endDate}
+                    onChange={handleLeaveInputChange}
+                    min={
+                      leaveData.startDate ||
+                      new Date().toISOString().split("T")[0]
+                    }
+                    className="w-full border rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Reason */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Reason
+                </label>
+
+                <textarea
+                  name="reason"
+                  value={leaveData.reason}
+                  onChange={handleLeaveInputChange}
+                  rows={4}
+                  placeholder="Explain why you need leave..."
+                  className="w-full border rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+                  required
+                />
+              </div>
+
+              {/* Error Message */}
+              {leaveError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">
+                  {leaveError}
+                </div>
+              )}
+
+              {/* Success Message */}
+              {leaveMessage && (
+                <div className="bg-green-50 border border-green-200 text-green-700 rounded-lg p-3 text-sm">
+                  {leaveMessage}
+                </div>
+              )}
+
+              {/* Buttons */}
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowLeaveRequest(false)}
+                  className="px-4 py-2 border rounded-lg text-gray-600 hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={leaveSubmitting || leaveTypesLoading}
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg"
+                >
+                  {leaveSubmitting ? (
+                    <>
+                      <LoaderCircle size={17} className="animate-spin" />
+                      Submitting...
+                    </>
+                  ) : (
+                    "Submit Request"
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Main Dashboard */}
       <main className="max-w-7xl mx-auto p-6">
         {/* Welcome */}
         <div className="mb-8">
