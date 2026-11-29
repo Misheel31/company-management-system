@@ -30,9 +30,9 @@ function EmployeeDetails() {
       setLoading(true);
       setError("");
 
-      const response = await axios.get(
-        `${API_URL}/api/employees/${id}`,
-      );
+      const response = await axios.get(`${API_URL}/api/employees/${id}`, {
+        withCredentials: true,
+      });
 
       setEmployee(response.data.employee);
     } catch (error) {
@@ -50,6 +50,7 @@ function EmployeeDetails() {
 
       const response = await axios.get(
         `${API_URL}/api/attendances/employee/${id}`,
+        { withCredentials: true },
       );
 
       setAttendanceHistory(response.data.attendances || []);
