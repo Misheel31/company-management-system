@@ -1,5 +1,4 @@
 import Employee from "../models/employeeModel.js";
-import User from "../models/userModel.js";
 // Create employee
 export const createEmployee = async (req, res) => {
   try {
@@ -68,17 +67,36 @@ export const createEmployee = async (req, res) => {
 // Get all employees
 
 // Get all employees (exclude Admin accounts)
+// export const getEmployees = async (req, res) => {
+//   try {
+//     // Find all Admin accounts and their linked Employee IDs
+//     const adminUsers = await User.find({ role: "Admin" }).select("employeeId");
+
+//     const adminEmployeeIds = adminUsers.map((user) => user.employeeId);
+
+//     // Exclude employee records linked to Admin accounts
+//     const employees = await Employee.find({
+//       _id: { $nin: adminEmployeeIds },
+//     }).sort({ createdAt: -1 });
+
+//     res.status(200).json({
+//       count: employees.length,
+//       employees,
+//     });
+//   } catch (error) {
+//     console.error("Get employees error:", error);
+
+//     res.status(500).json({
+//       message: "Failed to fetch employees",
+//       error: error.message,
+//     });
+//   }
+// };
+
+// Get all employees, including Admin profiles
 export const getEmployees = async (req, res) => {
   try {
-    // Find all Admin accounts and their linked Employee IDs
-    const adminUsers = await User.find({ role: "Admin" }).select("employeeId");
-
-    const adminEmployeeIds = adminUsers.map((user) => user.employeeId);
-
-    // Exclude employee records linked to Admin accounts
-    const employees = await Employee.find({
-      _id: { $nin: adminEmployeeIds },
-    }).sort({ createdAt: -1 });
+    const employees = await Employee.find().sort({ createdAt: -1 });
 
     res.status(200).json({
       count: employees.length,
