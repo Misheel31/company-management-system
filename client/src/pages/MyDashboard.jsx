@@ -12,7 +12,9 @@ import {
   Mail,
   MapPin,
   Phone,
+  Plus,
   UserRound,
+  X,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -30,6 +32,18 @@ function MyDashboard() {
   const [loading, setLoading] = useState(true);
   const [tasksLoading, setTasksLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Self-service task creation states
+  const [showCreateTask, setShowCreateTask] = useState(false);
+  const [creatingTask, setCreatingTask] = useState(false);
+  const [createTaskMessage, setCreateTaskMessage] = useState("");
+  const [createTaskError, setCreateTaskError] = useState("");
+  const [newTask, setNewTask] = useState({
+    title: "",
+    description: "",
+    priority: "Medium",
+    dueDate: "",
+  });
 
   // Change password states
   const [passwordData, setPasswordData] = useState({
@@ -307,6 +321,63 @@ function MyDashboard() {
     }
   };
 
+  // Handle self-created task form inputs
+  const handleNewTaskChange = (e) => {
+    const { name, value } = e.target;
+    setNewTask((prev) => ({ ...prev, [name]: value }));
+    setCreateTaskMessage("");
+    setCreateTaskError("");
+  };
+
+  // Open create-task modal
+  const handleOpenCreateTask = () => {
+    setNewTask({ title: "", description: "", priority: "Medium", dueDate: "" });
+    setCreateTaskMessage("");
+    setCreateTaskError("");
+    setShowCreateTask(true);
+  };
+
+  // Create task for the logged-in employee
+  const handleCreateTask = async (e) => {
+    e.preventDefault();
+    setCreateTaskMessage("");
+    setCreateTaskError("");
+    if (!newTask.title.trim()) {
+      setCreateTaskError("Task title is required.");
+      return;
+    }
+    try {
+      setCreatingTask(true);
+      const response = await axios.post(
+        TASK_API_URL,
+        {
+          title: newTask.title.trim(),
+          description: newTask.description.trim(),
+          priority: newTask.priority,
+          dueDate: newTask.dueDate || null,
+        },
+        { withCredentials: true },
+      );
+      setCreateTaskMessage(
+        response.data.message || "Task created successfully.",
+      );
+      setNewTask({
+        title: "",
+        description: "",
+        priority: "Medium",
+        dueDate: "",
+      });
+      await fetchMyTasks();
+    } catch (err) {
+      console.error("Create task error:", err);
+      setCreateTaskError(
+        err.response?.data?.message || "Unable to create task.",
+      );
+    } finally {
+      setCreatingTask(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -426,6 +497,135 @@ function MyDashboard() {
           </button>
         </div>
       </nav>
+
+      {/* Create Task Modal */}
+      {showCreateTask && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+          <div className="my-8 w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+            <div className="mb-6 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="rounded-lg bg-blue-100 p-3 text-blue-600">
+                  <ListTodo size={22} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-800">
+                    Create a Task
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Add a task for yourself.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCreateTask(false)}
+                disabled={creatingTask}
+                className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                aria-label="Close"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <form onSubmit={handleCreateTask} className="space-y-4">
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Task Title
+                </label>
+                <input
+                  type="text"
+                  name="title"
+                  value={newTask.title}
+                  onChange={handleNewTaskChange}
+                  placeholder="Enter task title"
+                  maxLength={150}
+                  required
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Description
+                </label>
+                <textarea
+                  name="description"
+                  value={newTask.description}
+                  onChange={handleNewTaskChange}
+                  placeholder="Describe what needs to be done..."
+                  rows={4}
+                  className="w-full resize-y rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Priority
+                  </label>
+                  <select
+                    name="priority"
+                    value={newTask.priority}
+                    onChange={handleNewTaskChange}
+                    className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  >
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Due Date
+                  </label>
+                  <input
+                    type="date"
+                    name="dueDate"
+                    value={newTask.dueDate}
+                    onChange={handleNewTaskChange}
+                    min={new Date().toISOString().split("T")[0]}
+                    className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+              </div>
+              {createTaskError && (
+                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  {createTaskError}
+                </div>
+              )}
+              {createTaskMessage && (
+                <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+                  {createTaskMessage}
+                </div>
+              )}
+              <div className="flex justify-end gap-3 border-t border-gray-100 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateTask(false)}
+                  disabled={creatingTask}
+                  className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingTask}
+                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {creatingTask ? (
+                    <>
+                      <LoaderCircle size={17} className="animate-spin" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={17} />
+                      Create Task
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Change Password Modal */}
       {showChangePassword && (
@@ -807,12 +1007,22 @@ function MyDashboard() {
               </p>
             </div>
 
-            <Link
-              to="/workspace"
-              className="text-sm font-medium text-blue-600 hover:text-blue-800"
-            >
-              Open Workspace →
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleOpenCreateTask}
+                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+              >
+                <Plus size={18} />
+                Create Task
+              </button>
+              <Link
+                to="/workspace"
+                className="text-sm font-medium text-blue-600 hover:text-blue-800"
+              >
+                Open Workspace →
+              </Link>
+            </div>
           </div>
 
           {/* Task Summary */}
