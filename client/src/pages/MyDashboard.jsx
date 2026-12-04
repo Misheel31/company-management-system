@@ -422,79 +422,98 @@ function MyDashboard() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Navbar */}
-      <nav className="bg-white border-b px-6 py-4 flex justify-between items-center">
-        <div>
-          <h1 className="text-xl font-bold text-gray-800">
-            Company Management System
-          </h1>
-          <p className="text-sm text-gray-500">Employee Portal</p>
-        </div>
 
-        <div className="flex items-center gap-3">
-          {/* Request Leave */}
-          <button
-            type="button"
-            onClick={handleOpenLeaveRequest}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition"
-          >
-            <CalendarDays size={18} />
-            <span>Request Leave</span>
-          </button>
+      {/* Navbar */}
+      <nav className="relative z-40 border-b border-gray-800 bg-black shadow-sm">
+        <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
+          <div className="flex min-h-20 items-center justify-between gap-4 py-3">
+            {/* Company Logo */}
+            <Link to="/my-dashboard" className="flex shrink-0 items-center">
+              <img
+                src="/logo.png"
+                alt="Company Management System"
+                className="h-12 w-auto object-contain sm:h-14"
+              />
+            </Link>
 
-          {/* Profile Dropdown */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowProfileMenu((prev) => !prev)}
-              className="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-600 hover:bg-blue-200 transition"
-              title="Profile menu"
-            >
-              <UserRound size={21} />
-            </button>
+            {/* Employee Portal Label */}
+            <div className="hidden sm:block flex-1 ml-4">
+              <p className="text-sm font-medium text-gray-300">
+                Employee Portal
+              </p>
+            </div>
 
-            {showProfileMenu && (
-              <>
+            {/* Navbar Actions */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              {/* Request Leave */}
+              <button
+                type="button"
+                onClick={handleOpenLeaveRequest}
+                className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 sm:px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+              >
+                <CalendarDays size={18} />
+                <span>Request Leave</span>
+              </button>
+
+              {/* Profile Dropdown */}
+              <div className="relative">
                 <button
                   type="button"
-                  aria-label="Close profile menu"
-                  className="fixed inset-0 z-10 cursor-default"
-                  onClick={() => setShowProfileMenu(false)}
-                />
+                  onClick={() => setShowProfileMenu((prev) => !prev)}
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700"
+                  title="Profile menu"
+                >
+                  <UserRound size={21} />
+                </button>
 
-                <div className="absolute right-0 top-12 z-20 w-56 bg-white border rounded-xl shadow-lg py-2">
-                  <div className="px-4 py-3 border-b">
-                    <p className="font-semibold text-gray-800">{fullName}</p>
-                    <p className="text-xs text-gray-500 truncate">
-                      {employee.email}
-                    </p>
-                  </div>
+                {showProfileMenu && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Close profile menu"
+                      className="fixed inset-0 z-10 cursor-default"
+                      onClick={() => setShowProfileMenu(false)}
+                    />
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowProfileMenu(false);
-                      setPasswordMessage("");
-                      setPasswordError("");
-                      setShowChangePassword(true);
-                    }}
-                    className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50"
-                  >
-                    <KeyRound size={17} />
-                    Change Password
-                  </button>
-                </div>
-              </>
-            )}
+                    <div className="absolute right-0 top-12 z-20 w-56 rounded-xl border border-gray-200 bg-white py-2 shadow-lg">
+                      <div className="border-b px-4 py-3">
+                        <p className="font-semibold text-gray-800">
+                          {fullName}
+                        </p>
+                        <p className="truncate text-xs text-gray-500">
+                          {employee.email}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowProfileMenu(false);
+                          setPasswordMessage("");
+                          setPasswordError("");
+                          setShowChangePassword(true);
+                        }}
+                        className="flex w-full items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50"
+                      >
+                        <KeyRound size={17} />
+                        Change Password
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Logout */}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex items-center gap-2 rounded-lg px-3 sm:px-4 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-500/10 hover:text-red-300"
+              >
+                <LogOut size={18} />
+                <span className="hidden sm:inline">Logout</span>
+              </button>
+            </div>
           </div>
-
-          {/* Logout */}
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 text-red-600 hover:bg-red-50 px-4 py-2 rounded-lg"
-          >
-            <LogOut size={18} />
-            Logout
-          </button>
         </div>
       </nav>
 
