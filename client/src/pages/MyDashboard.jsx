@@ -1078,7 +1078,7 @@ function MyDashboard() {
                 className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700"
               >
                 <ListTodo size={18} />
-                {showCompletedTasks ? "Hide Completed" : "Completed Tasks"}(
+                {showCompletedTasks ? "Hide Completed" : "Completed Tasks"} (
                 {completedTasks.length})
               </button>
             </div>
@@ -1095,7 +1095,7 @@ function MyDashboard() {
             />
           </div>
 
-          {/* Active Task List */}
+          {/* Active Tasks: Pending and In Progress Only */}
           {tasksLoading ? (
             <div className="flex justify-center items-center py-10">
               <LoaderCircle className="animate-spin text-blue-600" size={28} />
@@ -1137,25 +1137,30 @@ function MyDashboard() {
                     <span>Due: {formatDate(task.dueDate)}</span>
                   </div>
 
+                  {/* Keep the full status dropdown */}
                   <div className="mt-4 pt-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <span className="text-sm text-gray-600 font-medium">
-                      Update Task Progress
+                      Update Progress
                     </span>
 
-                    <button
-                      type="button"
-                      onClick={() => handleStatusChange(task._id, "Completed")}
-                      className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-green-700"
+                    <select
+                      value={task.status}
+                      onChange={(e) =>
+                        handleStatusChange(task._id, e.target.value)
+                      }
+                      className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     >
-                      Mark as Completed
-                    </button>
+                      <option value="Pending">Pending</option>
+                      <option value="In Progress">In Progress</option>
+                      <option value="Completed">Completed</option>
+                    </select>
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          {/* Completed Tasks Section */}
+          {/* Separate Completed Tasks Section */}
           {showCompletedTasks && (
             <div className="mt-6 rounded-xl border border-green-200 bg-green-50/40 p-5">
               <div className="flex items-center justify-between mb-5">
@@ -1194,13 +1199,13 @@ function MyDashboard() {
                       key={task._id}
                       className="rounded-lg border border-green-200 bg-white p-4"
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                         <div>
                           <h4 className="font-semibold text-gray-800">
                             {task.title}
                           </h4>
 
-                          <p className="text-sm text-gray-500 mt-1">
+                          <p className="text-sm text-gray-500 mt-1 whitespace-pre-wrap">
                             {task.description || "No description provided."}
                           </p>
 
@@ -1211,6 +1216,25 @@ function MyDashboard() {
                         </div>
 
                         <TaskStatusBadge status={task.status} />
+                      </div>
+
+                      {/* Keep the same dropdown for completed tasks */}
+                      <div className="mt-4 pt-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <span className="text-sm text-gray-600 font-medium">
+                          Update Progress
+                        </span>
+
+                        <select
+                          value={task.status}
+                          onChange={(e) =>
+                            handleStatusChange(task._id, e.target.value)
+                          }
+                          className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        >
+                          <option value="Pending">Pending</option>
+                          <option value="In Progress">In Progress</option>
+                          <option value="Completed">Completed</option>
+                        </select>
                       </div>
                     </div>
                   ))}
