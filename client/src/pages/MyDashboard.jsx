@@ -33,6 +33,9 @@ function MyDashboard() {
   const [tasksLoading, setTasksLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Completed tasks section
+  const [showCompletedTasks, setShowCompletedTasks] = useState(false);
+
   // Self-service task creation states
   const [showCreateTask, setShowCreateTask] = useState(false);
   const [creatingTask, setCreatingTask] = useState(false);
@@ -324,14 +327,25 @@ function MyDashboard() {
   // Handle self-created task form inputs
   const handleNewTaskChange = (e) => {
     const { name, value } = e.target;
-    setNewTask((prev) => ({ ...prev, [name]: value }));
+
+    setNewTask((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
     setCreateTaskMessage("");
     setCreateTaskError("");
   };
 
   // Open create-task modal
   const handleOpenCreateTask = () => {
-    setNewTask({ title: "", description: "", priority: "Medium", dueDate: "" });
+    setNewTask({
+      title: "",
+      description: "",
+      priority: "Medium",
+      dueDate: "",
+    });
+
     setCreateTaskMessage("");
     setCreateTaskError("");
     setShowCreateTask(true);
@@ -340,14 +354,18 @@ function MyDashboard() {
   // Create task for the logged-in employee
   const handleCreateTask = async (e) => {
     e.preventDefault();
+
     setCreateTaskMessage("");
     setCreateTaskError("");
+
     if (!newTask.title.trim()) {
       setCreateTaskError("Task title is required.");
       return;
     }
+
     try {
       setCreatingTask(true);
+
       const response = await axios.post(
         TASK_API_URL,
         {
@@ -358,18 +376,22 @@ function MyDashboard() {
         },
         { withCredentials: true },
       );
+
       setCreateTaskMessage(
         response.data.message || "Task created successfully.",
       );
+
       setNewTask({
         title: "",
         description: "",
         priority: "Medium",
         dueDate: "",
       });
+
       await fetchMyTasks();
     } catch (err) {
       console.error("Create task error:", err);
+
       setCreateTaskError(
         err.response?.data?.message || "Unable to create task.",
       );
@@ -406,23 +428,27 @@ function MyDashboard() {
 
   const fullName = `${employee.firstName} ${employee.lastName}`;
 
-  const todoCount = myTasks.filter((task) => task.status === "Pending").length;
+  // Task filtering
+  const pendingTasks = myTasks.filter((task) => task.status === "Pending");
 
-  const progressCount = myTasks.filter(
+  const inProgressTasks = myTasks.filter(
     (task) => task.status === "In Progress",
-  ).length;
+  );
 
-  const completedCount = myTasks.filter(
-    (task) => task.status === "Completed",
-  ).length;
+  const completedTasks = myTasks.filter((task) => task.status === "Completed");
+
+  const activeTasks = myTasks.filter(
+    (task) => task.status === "Pending" || task.status === "In Progress",
+  );
+
+  const todoCount = pendingTasks.length;
+  const progressCount = inProgressTasks.length;
 
   const formatDate = (date) =>
     date ? new Date(date).toLocaleDateString() : "No due date";
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Navbar */}
-
       {/* Navbar */}
       <nav className="relative z-40 border-b border-gray-800 bg-black shadow-sm">
         <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
@@ -535,6 +561,7 @@ function MyDashboard() {
                   </p>
                 </div>
               </div>
+
               <button
                 type="button"
                 onClick={() => setShowCreateTask(false)}
@@ -545,6 +572,7 @@ function MyDashboard() {
                 <X size={20} />
               </button>
             </div>
+
             <form onSubmit={handleCreateTask} className="space-y-4">
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
@@ -561,6 +589,7 @@ function MyDashboard() {
                   className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
+
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   Description
@@ -574,6 +603,7 @@ function MyDashboard() {
                   className="w-full resize-y rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
@@ -583,13 +613,14 @@ function MyDashboard() {
                     name="priority"
                     value={newTask.priority}
                     onChange={handleNewTaskChange}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
                   >
                     <option value="Low">Low</option>
                     <option value="Medium">Medium</option>
                     <option value="High">High</option>
                   </select>
                 </div>
+
                 <div>
                   <label className="mb-2 block text-sm font-medium text-gray-700">
                     Due Date
@@ -600,20 +631,23 @@ function MyDashboard() {
                     value={newTask.dueDate}
                     onChange={handleNewTaskChange}
                     min={new Date().toISOString().split("T")[0]}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
+
               {createTaskError && (
                 <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
                   {createTaskError}
                 </div>
               )}
+
               {createTaskMessage && (
                 <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
                   {createTaskMessage}
                 </div>
               )}
+
               <div className="flex justify-end gap-3 border-t border-gray-100 pt-4">
                 <button
                   type="button"
@@ -623,6 +657,7 @@ function MyDashboard() {
                 >
                   Cancel
                 </button>
+
                 <button
                   type="submit"
                   disabled={creatingTask}
@@ -802,7 +837,7 @@ function MyDashboard() {
 
             {/* Leave Request Form */}
             <form onSubmit={handleLeaveSubmit} className="space-y-4">
-              {/* Employee - automatically assigned */}
+              {/* Employee */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Employee
@@ -1026,6 +1061,7 @@ function MyDashboard() {
               </p>
             </div>
 
+            {/* Task Actions */}
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -1035,17 +1071,21 @@ function MyDashboard() {
                 <Plus size={18} />
                 Create Task
               </button>
-              <Link
-                to="/workspace"
-                className="text-sm font-medium text-blue-600 hover:text-blue-800"
+
+              <button
+                type="button"
+                onClick={() => setShowCompletedTasks((prev) => !prev)}
+                className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700"
               >
-                Open Workspace →
-              </Link>
+                <ListTodo size={18} />
+                {showCompletedTasks ? "Hide Completed" : "Completed Tasks"}(
+                {completedTasks.length})
+              </button>
             </div>
           </div>
 
           {/* Task Summary */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
             <TaskSummary title="Pending" count={todoCount} color="gray" />
 
             <TaskSummary
@@ -1053,35 +1093,27 @@ function MyDashboard() {
               count={progressCount}
               color="blue"
             />
-
-            <TaskSummary
-              title="Completed"
-              count={completedCount}
-              color="green"
-            />
           </div>
 
-          {/* Task List */}
+          {/* Active Task List */}
           {tasksLoading ? (
             <div className="flex justify-center items-center py-10">
               <LoaderCircle className="animate-spin text-blue-600" size={28} />
               <span className="ml-3 text-gray-500">Loading your tasks...</span>
             </div>
-          ) : myTasks.length === 0 ? (
+          ) : activeTasks.length === 0 ? (
             <div className="rounded-lg bg-gray-50 py-12 text-center">
               <ListTodo className="mx-auto mb-3 text-gray-400" size={40} />
 
-              <h4 className="font-semibold text-gray-700">
-                No tasks assigned yet
-              </h4>
+              <h4 className="font-semibold text-gray-700">No active tasks</h4>
 
               <p className="text-sm text-gray-500 mt-1">
-                Your assigned tasks will appear here.
+                You have no pending or in-progress tasks.
               </p>
             </div>
           ) : (
             <div className="space-y-4">
-              {myTasks.map((task) => (
+              {activeTasks.map((task) => (
                 <div
                   key={task._id}
                   className="rounded-lg border p-4 hover:shadow-sm transition"
@@ -1106,24 +1138,84 @@ function MyDashboard() {
                   </div>
 
                   <div className="mt-4 pt-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <label className="text-sm text-gray-600 font-medium">
-                      Update Progress
-                    </label>
+                    <span className="text-sm text-gray-600 font-medium">
+                      Update Task Progress
+                    </span>
 
-                    <select
-                      value={task.status}
-                      onChange={(e) =>
-                        handleStatusChange(task._id, e.target.value)
-                      }
-                      className="rounded-lg border px-3 py-2 text-sm outline-none focus:border-blue-500"
+                    <button
+                      type="button"
+                      onClick={() => handleStatusChange(task._id, "Completed")}
+                      className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-green-700"
                     >
-                      <option value="Pending">Pending</option>
-                      <option value="In Progress">In Progress</option>
-                      <option value="Completed">Completed</option>
-                    </select>
+                      Mark as Completed
+                    </button>
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* Completed Tasks Section */}
+          {showCompletedTasks && (
+            <div className="mt-6 rounded-xl border border-green-200 bg-green-50/40 p-5">
+              <div className="flex items-center justify-between mb-5">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-800">
+                    Completed Tasks
+                  </h3>
+
+                  <p className="text-sm text-gray-500">
+                    Your previously completed work.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowCompletedTasks(false)}
+                  className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                  aria-label="Close completed tasks"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              {completedTasks.length === 0 ? (
+                <div className="py-8 text-center">
+                  <ListTodo className="mx-auto mb-3 text-gray-400" size={36} />
+
+                  <p className="font-medium text-gray-700">
+                    No completed tasks yet.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {completedTasks.map((task) => (
+                    <div
+                      key={task._id}
+                      className="rounded-lg border border-green-200 bg-white p-4"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <h4 className="font-semibold text-gray-800">
+                            {task.title}
+                          </h4>
+
+                          <p className="text-sm text-gray-500 mt-1">
+                            {task.description || "No description provided."}
+                          </p>
+
+                          <div className="mt-3 flex flex-wrap gap-4 text-xs text-gray-500">
+                            <span>Priority: {task.priority}</span>
+                            <span>Due: {formatDate(task.dueDate)}</span>
+                          </div>
+                        </div>
+
+                        <TaskStatusBadge status={task.status} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
