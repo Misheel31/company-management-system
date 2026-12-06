@@ -178,6 +178,7 @@ function Dashboard() {
       const response = await fetch(
         `${API_URL}/api/leave-requests/${leaveRequestId}`,
         {
+          credentials: "include",
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
