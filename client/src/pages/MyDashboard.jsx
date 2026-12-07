@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarCheck,
   CalendarDays,
+  CheckCircle2,
   Clock,
   KeyRound,
   ListTodo,
@@ -12,6 +13,7 @@ import {
   Mail,
   MapPin,
   Phone,
+  Play,
   Plus,
   UserRound,
   X,
@@ -47,6 +49,9 @@ function MyDashboard() {
     priority: "Medium",
     dueDate: "",
   });
+
+  // Task status updating
+  const [updatingTaskId, setUpdatingTaskId] = useState(null);
 
   // Change password states
   const [passwordData, setPasswordData] = useState({
@@ -309,9 +314,11 @@ function MyDashboard() {
     }
   };
 
-  // Update task status
+  // Update task status step by step
   const handleStatusChange = async (taskId, status) => {
     try {
+      setUpdatingTaskId(taskId);
+
       await axios.put(
         `${TASK_API_URL}/${taskId}`,
         { status },
@@ -321,6 +328,8 @@ function MyDashboard() {
       await fetchMyTasks();
     } catch (err) {
       alert(err.response?.data?.message || "Unable to update task status.");
+    } finally {
+      setUpdatingTaskId(null);
     }
   };
 
@@ -453,7 +462,6 @@ function MyDashboard() {
       <nav className="relative z-40 border-b border-gray-800 bg-black shadow-sm">
         <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
           <div className="flex min-h-20 items-center justify-between gap-4 py-3">
-            {/* Company Logo */}
             <Link to="/my-dashboard" className="flex shrink-0 items-center">
               <img
                 src="/logo.png"
@@ -462,31 +470,27 @@ function MyDashboard() {
               />
             </Link>
 
-            {/* Employee Portal Label */}
             <div className="hidden sm:block flex-1 ml-4">
               <p className="text-sm font-medium text-gray-300">
                 Employee Portal
               </p>
             </div>
 
-            {/* Navbar Actions */}
             <div className="flex items-center gap-2 sm:gap-3">
-              {/* Request Leave */}
               <button
                 type="button"
                 onClick={handleOpenLeaveRequest}
-                className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 sm:px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+                className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 sm:px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 cursor-pointer"
               >
                 <CalendarDays size={18} />
                 <span>Request Leave</span>
               </button>
 
-              {/* Profile Dropdown */}
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setShowProfileMenu((prev) => !prev)}
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700 cursor-pointer"
                   title="Profile menu"
                 >
                   <UserRound size={21} />
@@ -519,7 +523,7 @@ function MyDashboard() {
                           setPasswordError("");
                           setShowChangePassword(true);
                         }}
-                        className="flex w-full items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50"
+                        className="flex w-full items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
                       >
                         <KeyRound size={17} />
                         Change Password
@@ -529,11 +533,10 @@ function MyDashboard() {
                 )}
               </div>
 
-              {/* Logout */}
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex items-center gap-2 rounded-lg px-3 sm:px-4 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-500/10 hover:text-red-300"
+                className="flex items-center gap-2 rounded-lg px-3 sm:px-4 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-500/10 hover:text-red-300 cursor-pointer"
               >
                 <LogOut size={18} />
                 <span className="hidden sm:inline">Logout</span>
@@ -566,7 +569,7 @@ function MyDashboard() {
                 type="button"
                 onClick={() => setShowCreateTask(false)}
                 disabled={creatingTask}
-                className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 cursor-pointer"
                 aria-label="Close"
               >
                 <X size={20} />
@@ -653,7 +656,7 @@ function MyDashboard() {
                   type="button"
                   onClick={() => setShowCreateTask(false)}
                   disabled={creatingTask}
-                  className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+                  className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -661,7 +664,7 @@ function MyDashboard() {
                 <button
                   type="submit"
                   disabled={creatingTask}
-                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                 >
                   {creatingTask ? (
                     <>
@@ -780,7 +783,7 @@ function MyDashboard() {
                 <button
                   type="button"
                   onClick={() => setShowChangePassword(false)}
-                  className="px-4 py-2 border rounded-lg text-gray-600 hover:bg-gray-50"
+                  className="px-4 py-2 border rounded-lg text-gray-600 hover:bg-gray-50 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -788,7 +791,7 @@ function MyDashboard() {
                 <button
                   type="submit"
                   disabled={passwordLoading}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg"
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg cursor-pointer"
                 >
                   {passwordLoading ? (
                     <>
@@ -809,7 +812,6 @@ function MyDashboard() {
       {showLeaveRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6 my-8">
-            {/* Modal Header */}
             <div className="flex justify-between items-center mb-5">
               <div className="flex items-center gap-3">
                 <div className="bg-blue-100 text-blue-600 p-3 rounded-lg">
@@ -828,16 +830,14 @@ function MyDashboard() {
               <button
                 type="button"
                 onClick={() => setShowLeaveRequest(false)}
-                className="text-gray-400 hover:text-gray-700 text-2xl"
+                className="text-gray-400 hover:text-gray-700 text-2xl cursor-pointer"
                 aria-label="Close leave request"
               >
                 ×
               </button>
             </div>
 
-            {/* Leave Request Form */}
             <form onSubmit={handleLeaveSubmit} className="space-y-4">
-              {/* Employee */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Employee
@@ -851,7 +851,6 @@ function MyDashboard() {
                 />
               </div>
 
-              {/* Leave Type */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Leave Type
@@ -881,7 +880,6 @@ function MyDashboard() {
                 </select>
               </div>
 
-              {/* Start Date and End Date */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -919,7 +917,6 @@ function MyDashboard() {
                 </div>
               </div>
 
-              {/* Reason */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Reason
@@ -936,26 +933,23 @@ function MyDashboard() {
                 />
               </div>
 
-              {/* Error Message */}
               {leaveError && (
                 <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">
                   {leaveError}
                 </div>
               )}
 
-              {/* Success Message */}
               {leaveMessage && (
                 <div className="bg-green-50 border border-green-200 text-green-700 rounded-lg p-3 text-sm">
                   {leaveMessage}
                 </div>
               )}
 
-              {/* Buttons */}
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowLeaveRequest(false)}
-                  className="px-4 py-2 border rounded-lg text-gray-600 hover:bg-gray-50"
+                  className="px-4 py-2 border rounded-lg text-gray-600 hover:bg-gray-50 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -963,7 +957,7 @@ function MyDashboard() {
                 <button
                   type="submit"
                   disabled={leaveSubmitting || leaveTypesLoading}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg"
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-lg cursor-pointer"
                 >
                   {leaveSubmitting ? (
                     <>
@@ -1013,25 +1007,21 @@ function MyDashboard() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <ProfileItem icon={<Mail />} label="Email" value={employee.email} />
-
             <ProfileItem
               icon={<Phone />}
               label="Phone"
               value={employee.phone}
             />
-
             <ProfileItem
               icon={<Building2 />}
               label="Department"
               value={employee.department}
             />
-
             <ProfileItem
               icon={<MapPin />}
               label="Address"
               value={employee.address}
             />
-
             <ProfileItem
               icon={<BriefcaseBusiness />}
               label="Joining Date"
@@ -1066,7 +1056,7 @@ function MyDashboard() {
               <button
                 type="button"
                 onClick={handleOpenCreateTask}
-                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 cursor-pointer"
               >
                 <Plus size={18} />
                 Create Task
@@ -1075,9 +1065,9 @@ function MyDashboard() {
               <button
                 type="button"
                 onClick={() => setShowCompletedTasks((prev) => !prev)}
-                className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700"
+                className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700 cursor-pointer"
               >
-                <ListTodo size={18} />
+                <CheckCircle2 size={18} />
                 {showCompletedTasks ? "Hide Completed" : "Completed Tasks"} (
                 {completedTasks.length})
               </button>
@@ -1137,23 +1127,47 @@ function MyDashboard() {
                     <span>Due: {formatDate(task.dueDate)}</span>
                   </div>
 
-                  {/* Keep the full status dropdown */}
+                  {/* Step-by-step progress button */}
                   <div className="mt-4 pt-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <span className="text-sm text-gray-600 font-medium">
-                      Update Progress
+                      Update Task Progress
                     </span>
 
-                    <select
-                      value={task.status}
-                      onChange={(e) =>
-                        handleStatusChange(task._id, e.target.value)
-                      }
-                      className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                    >
-                      <option value="Pending">Pending</option>
-                      <option value="In Progress">In Progress</option>
-                      <option value="Completed">Completed</option>
-                    </select>
+                    {task.status === "Pending" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleStatusChange(task._id, "In Progress")
+                        }
+                        disabled={updatingTaskId === task._id}
+                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {updatingTaskId === task._id ? (
+                          <LoaderCircle size={17} className="animate-spin" />
+                        ) : (
+                          <Play size={17} />
+                        )}
+                        Start Task
+                      </button>
+                    )}
+
+                    {task.status === "In Progress" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleStatusChange(task._id, "Completed")
+                        }
+                        disabled={updatingTaskId === task._id}
+                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {updatingTaskId === task._id ? (
+                          <LoaderCircle size={17} className="animate-spin" />
+                        ) : (
+                          <CheckCircle2 size={17} />
+                        )}
+                        Mark as Completed
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -1216,25 +1230,6 @@ function MyDashboard() {
                         </div>
 
                         <TaskStatusBadge status={task.status} />
-                      </div>
-
-                      {/* Keep the same dropdown for completed tasks */}
-                      <div className="mt-4 pt-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <span className="text-sm text-gray-600 font-medium">
-                          Update Progress
-                        </span>
-
-                        <select
-                          value={task.status}
-                          onChange={(e) =>
-                            handleStatusChange(task._id, e.target.value)
-                          }
-                          className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                        >
-                          <option value="Pending">Pending</option>
-                          <option value="In Progress">In Progress</option>
-                          <option value="Completed">Completed</option>
-                        </select>
                       </div>
                     </div>
                   ))}
