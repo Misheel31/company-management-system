@@ -427,7 +427,7 @@ function MyDashboard() {
 
         <button
           onClick={handleLogout}
-          className="bg-blue-600 text-white px-5 py-2 rounded-lg"
+          className="bg-blue-600 text-white px-5 py-2 rounded-lg cursor-pointer"
         >
           Back to Login
         </button>
@@ -436,6 +436,26 @@ function MyDashboard() {
   }
 
   const fullName = `${employee.firstName} ${employee.lastName}`;
+
+  // Get today's date in local YYYY-MM-DD format
+  const today = new Date();
+
+  const todayDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  // Check whether a task is overdue
+  const isOverdue = (task) => {
+    if (!task.dueDate || task.status === "Completed") {
+      return false;
+    }
+
+    const dueDate = String(task.dueDate).slice(0, 10);
+
+    return dueDate < todayDate;
+  };
 
   // Task filtering
   const pendingTasks = myTasks.filter((task) => task.status === "Pending");
@@ -449,6 +469,11 @@ function MyDashboard() {
   const activeTasks = myTasks.filter(
     (task) => task.status === "Pending" || task.status === "In Progress",
   );
+
+  // Sort overdue active tasks to the top
+  const sortedActiveTasks = [...activeTasks].sort((a, b) => {
+    return Number(isOverdue(b)) - Number(isOverdue(a));
+  });
 
   const todoCount = pendingTasks.length;
   const progressCount = inProgressTasks.length;
@@ -707,7 +732,7 @@ function MyDashboard() {
               <button
                 type="button"
                 onClick={() => setShowChangePassword(false)}
-                className="text-gray-400 hover:text-gray-700 text-2xl"
+                className="text-gray-400 hover:text-gray-700 text-2xl cursor-pointer"
                 aria-label="Close"
               >
                 ×
@@ -1091,7 +1116,7 @@ function MyDashboard() {
               <LoaderCircle className="animate-spin text-blue-600" size={28} />
               <span className="ml-3 text-gray-500">Loading your tasks...</span>
             </div>
-          ) : activeTasks.length === 0 ? (
+          ) : sortedActiveTasks.length === 0 ? (
             <div className="rounded-lg bg-gray-50 py-12 text-center">
               <ListTodo className="mx-auto mb-3 text-gray-400" size={40} />
 
@@ -1103,11 +1128,23 @@ function MyDashboard() {
             </div>
           ) : (
             <div className="space-y-4">
-              {activeTasks.map((task) => (
+              {sortedActiveTasks.map((task) => (
                 <div
                   key={task._id}
-                  className="rounded-lg border p-4 hover:shadow-sm transition"
+                  className={`rounded-lg border p-4 transition hover:shadow-md ${
+                    isOverdue(task)
+                      ? "border-red-400 bg-red-50 shadow-md"
+                      : "border-gray-200 bg-white"
+                  }`}
                 >
+                  {/* Overdue Warning */}
+                  {isOverdue(task) && (
+                    <div className="mb-3 flex items-center gap-2 rounded-lg bg-red-100 px-3 py-2 text-sm font-semibold text-red-700">
+                      <Clock size={16} />
+                      This task is overdue. Please complete it.
+                    </div>
+                  )}
+
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div>
                       <h4 className="font-semibold text-gray-800">
@@ -1122,9 +1159,22 @@ function MyDashboard() {
                     <TaskStatusBadge status={task.status} />
                   </div>
 
-                  <div className="mt-4 flex flex-wrap gap-4 text-xs text-gray-500">
-                    <span>Priority: {task.priority}</span>
-                    <span>Due: {formatDate(task.dueDate)}</span>
+                  {/* Priority and Due Date */}
+                  <div className="mt-4 flex flex-wrap gap-4 text-xs">
+                    <span className="text-gray-500">
+                      Priority: {task.priority}
+                    </span>
+
+                    <span
+                      className={
+                        isOverdue(task)
+                          ? "font-bold text-red-600"
+                          : "text-gray-500"
+                      }
+                    >
+                      Due: {formatDate(task.dueDate)}
+                      {isOverdue(task) && " — OVERDUE"}
+                    </span>
                   </div>
 
                   {/* Step-by-step progress button */}
@@ -1140,7 +1190,7 @@ function MyDashboard() {
                           handleStatusChange(task._id, "In Progress")
                         }
                         disabled={updatingTaskId === task._id}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                       >
                         {updatingTaskId === task._id ? (
                           <LoaderCircle size={17} className="animate-spin" />
@@ -1158,7 +1208,7 @@ function MyDashboard() {
                           handleStatusChange(task._id, "Completed")
                         }
                         disabled={updatingTaskId === task._id}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                       >
                         {updatingTaskId === task._id ? (
                           <LoaderCircle size={17} className="animate-spin" />
@@ -1191,7 +1241,7 @@ function MyDashboard() {
                 <button
                   type="button"
                   onClick={() => setShowCompletedTasks(false)}
-                  className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                  className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 cursor-pointer"
                   aria-label="Close completed tasks"
                 >
                   <X size={20} />

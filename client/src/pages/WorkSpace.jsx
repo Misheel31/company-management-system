@@ -183,12 +183,39 @@ function WorkSpace() {
     }
   };
 
+  // Get today's date in YYYY-MM-DD format
+  const today = new Date();
+
+  const todayDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  // Check whether a task is overdue
+  const isOverdue = (task) => {
+    if (!task.dueDate || task.status === "Completed") {
+      return false;
+    }
+
+    const dueDate = String(task.dueDate).slice(0, 10);
+
+    return dueDate < todayDate;
+  };
+
   // Filter tasks
   const filteredTasks =
     filter === "All" ? tasks : tasks.filter((task) => task.status === filter);
 
+  // Sort overdue tasks to the top
+  const sortedTasks = [...filteredTasks].sort((a, b) => {
+    return Number(isOverdue(b)) - Number(isOverdue(a));
+  });
+
   // Task counts
-  const todoCount = tasks.filter((task) => task.status === "Pending").length;
+  const todoCount = tasks.filter(
+    (task) => task.status === "Pending" || task.status === "To Do",
+  ).length;
 
   const progressCount = tasks.filter(
     (task) => task.status === "In Progress",
@@ -226,7 +253,7 @@ function WorkSpace() {
                 setEditingId(null);
                 setShowForm(true);
               }}
-              className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 font-medium text-white hover:bg-blue-700"
+              className="flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 font-medium text-white hover:bg-blue-700"
             >
               <Plus size={19} />
               Add New Task
@@ -268,7 +295,7 @@ function WorkSpace() {
                     setEditingId(null);
                     setForm(emptyForm);
                   }}
-                  className="text-gray-500 hover:text-red-500"
+                  className="cursor-pointer text-gray-500 hover:text-red-500"
                 >
                   <X />
                 </button>
@@ -371,7 +398,7 @@ function WorkSpace() {
                 <div className="flex flex-wrap gap-3">
                   <button
                     type="submit"
-                    className="rounded-lg bg-blue-600 px-6 py-3 text-white hover:bg-blue-700"
+                    className="cursor-pointer rounded-lg bg-blue-600 px-6 py-3 text-white hover:bg-blue-700"
                   >
                     {editingId ? "Save Changes" : "Create Task"}
                   </button>
@@ -383,7 +410,7 @@ function WorkSpace() {
                       setEditingId(null);
                       setForm(emptyForm);
                     }}
-                    className="rounded-lg border px-6 py-3 text-gray-600"
+                    className="cursor-pointer rounded-lg border px-6 py-3 text-gray-600 hover:bg-gray-50"
                   >
                     Cancel
                   </button>
@@ -394,19 +421,21 @@ function WorkSpace() {
 
           {/* Filters */}
           <div className="mb-6 flex flex-wrap gap-2">
-            {["All", "Pending", "In Progress", "Completed"].map((status) => (
-              <button
-                key={status}
-                onClick={() => setFilter(status)}
-                className={`rounded-full px-4 py-2 text-sm font-medium ${
-                  filter === status
-                    ? "bg-blue-600 text-white"
-                    : "border bg-white text-gray-600 hover:bg-gray-100"
-                }`}
-              >
-                {status}
-              </button>
-            ))}
+            {["All", "Pending", "To Do", "In Progress", "Completed"].map(
+              (status) => (
+                <button
+                  key={status}
+                  onClick={() => setFilter(status)}
+                  className={`cursor-pointer rounded-full px-4 py-2 text-sm font-medium ${
+                    filter === status
+                      ? "bg-blue-600 text-white"
+                      : "border bg-white text-gray-600 hover:bg-gray-100"
+                  }`}
+                >
+                  {status}
+                </button>
+              ),
+            )}
           </div>
 
           {/* Task list */}
@@ -414,7 +443,7 @@ function WorkSpace() {
             <p className="py-10 text-center text-gray-500">Loading tasks...</p>
           ) : error ? (
             <p className="py-10 text-center text-red-500">{error}</p>
-          ) : filteredTasks.length === 0 ? (
+          ) : sortedTasks.length === 0 ? (
             <div className="rounded-xl border bg-white py-16 text-center">
               <ListTodo className="mx-auto mb-3 text-gray-400" size={40} />
 
@@ -428,11 +457,23 @@ function WorkSpace() {
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
-              {filteredTasks.map((task) => (
+              {sortedTasks.map((task) => (
                 <div
                   key={task._id}
-                  className="rounded-xl border bg-white p-5 shadow-sm"
+                  className={`rounded-xl border p-5 shadow-sm transition ${
+                    isOverdue(task)
+                      ? "border-red-400 bg-red-50 shadow-md"
+                      : "border-gray-200 bg-white"
+                  }`}
                 >
+                  {/* Overdue warning */}
+                  {isOverdue(task) && (
+                    <div className="mb-3 flex items-center gap-2 rounded-lg bg-red-100 px-3 py-2 text-sm font-semibold text-red-700">
+                      <Clock size={16} />
+                      This task is overdue. Please complete it.
+                    </div>
+                  )}
+
                   {/* Task heading */}
                   <div className="mb-3 flex items-start justify-between gap-3">
                     <div>
@@ -459,10 +500,21 @@ function WorkSpace() {
                   </p>
 
                   {/* Priority and due date */}
-                  <div className="mb-4 flex flex-wrap gap-3 text-xs text-gray-500">
-                    <span>Priority: {task.priority}</span>
+                  <div className="mb-4 flex flex-wrap gap-3 text-xs">
+                    <span className="text-gray-500">
+                      Priority: {task.priority}
+                    </span>
 
-                    <span>Due: {formatDate(task.dueDate)}</span>
+                    <span
+                      className={
+                        isOverdue(task)
+                          ? "font-bold text-red-600"
+                          : "text-gray-500"
+                      }
+                    >
+                      Due: {formatDate(task.dueDate)}
+                      {isOverdue(task) && " — OVERDUE"}
+                    </span>
                   </div>
 
                   {/* Task actions */}
@@ -472,9 +524,10 @@ function WorkSpace() {
                       onChange={(e) =>
                         handleStatusChange(task._id, e.target.value)
                       }
-                      className="rounded-lg border p-2 text-sm"
+                      className="cursor-pointer rounded-lg border p-2 text-sm"
                     >
                       <option value="To Do">To Do</option>
+                      <option value="Pending">Pending</option>
                       <option value="In Progress">In Progress</option>
                       <option value="Completed">Completed</option>
                     </select>
@@ -483,7 +536,7 @@ function WorkSpace() {
                       <button
                         onClick={() => handleEdit(task)}
                         title="Edit task"
-                        className="rounded-lg border p-2 text-blue-600 hover:bg-blue-50"
+                        className="cursor-pointer rounded-lg border p-2 text-blue-600 hover:bg-blue-50"
                       >
                         <Pencil size={17} />
                       </button>
@@ -492,7 +545,7 @@ function WorkSpace() {
                         <button
                           onClick={() => handleDelete(task._id)}
                           title="Delete task"
-                          className="rounded-lg border p-2 text-red-600 hover:bg-red-50"
+                          className="cursor-pointer rounded-lg border p-2 text-red-600 hover:bg-red-50"
                         >
                           <Trash2 size={17} />
                         </button>
@@ -528,6 +581,7 @@ function SummaryCard({ title, count, icon }) {
 function StatusBadge({ status }) {
   const styles = {
     "To Do": "bg-gray-100 text-gray-700",
+    Pending: "bg-gray-100 text-gray-700",
     "In Progress": "bg-blue-100 text-blue-700",
     Completed: "bg-green-100 text-green-700",
   };
