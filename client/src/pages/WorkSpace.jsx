@@ -32,6 +32,7 @@ function WorkSpace() {
 
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState("All");
   const [filter, setFilter] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -57,7 +58,7 @@ function WorkSpace() {
     }
   }, []);
 
-  // Fetch employees for Admin assignment dropdown
+  // Fetch employees for Admin
   const fetchEmployees = useCallback(async () => {
     try {
       const response = await axios.get(EMPLOYEE_API_URL, {
@@ -101,7 +102,7 @@ function WorkSpace() {
         dueDate: form.dueDate || null,
       };
 
-      // Only Admin can assign or reassign employees
+      // Only Admin can assign employees
       if (isAdmin) {
         if (!form.employeeId) {
           alert("Please select an employee.");
@@ -183,7 +184,7 @@ function WorkSpace() {
     }
   };
 
-  // Get today's date in YYYY-MM-DD format
+  // Get today's date
   const today = new Date();
 
   const todayDate = [
@@ -203,9 +204,15 @@ function WorkSpace() {
     return dueDate < todayDate;
   };
 
-  // Filter tasks
-  const filteredTasks =
-    filter === "All" ? tasks : tasks.filter((task) => task.status === filter);
+  // Filter tasks by status and selected employee
+  const filteredTasks = tasks.filter((task) => {
+    const matchesStatus = filter === "All" || task.status === filter;
+    const taskEmployeeId = task.employeeId?._id || task.employeeId || "";
+    const matchesEmployee =
+      selectedEmployee === "All" || taskEmployeeId === selectedEmployee;
+
+    return matchesStatus && matchesEmployee;
+  });
 
   // Sort overdue tasks to the top
   const sortedTasks = [...filteredTasks].sort((a, b) => {
@@ -221,9 +228,7 @@ function WorkSpace() {
     (task) => task.status === "In Progress",
   ).length;
 
-  const completedCount = tasks.filter(
-    (task) => task.status === "Completed",
-  ).length;
+  const completedTasks = tasks.filter((task) => task.status === "Completed");
 
   // Date formatting
   const formatDate = (date) =>
@@ -276,7 +281,7 @@ function WorkSpace() {
 
             <SummaryCard
               title="Completed"
-              count={completedCount}
+              count={completedTasks.length}
               icon={<CheckCircle />}
             />
           </div>
@@ -346,14 +351,13 @@ function WorkSpace() {
                       value={form.employeeId}
                       onChange={handleChange}
                       required
-                      className="w-full rounded-lg border p-3 outline-none focus:border-blue-500"
+                      className="w-full cursor-pointer rounded-lg border p-3"
                     >
                       <option value="">Select Employee</option>
 
                       {employees.map((employee) => (
                         <option key={employee._id} value={employee._id}>
-                          {employee.firstName} {employee.lastName} (
-                          {employee.employeeId})
+                          {employee.firstName} {employee.lastName}
                         </option>
                       ))}
                     </select>
@@ -420,7 +424,7 @@ function WorkSpace() {
           )}
 
           {/* Filters */}
-          <div className="mb-6 flex flex-wrap gap-2">
+          <div className="mb-6 flex flex-wrap items-center gap-2">
             {["All", "Pending", "To Do", "In Progress", "Completed"].map(
               (status) => (
                 <button
@@ -436,9 +440,27 @@ function WorkSpace() {
                 </button>
               ),
             )}
+
+            {/* Employee filter beside Completed - Admin only */}
+            {isAdmin && (
+              <select
+                value={selectedEmployee}
+                onChange={(e) => setSelectedEmployee(e.target.value)}
+                className="cursor-pointer rounded-full border bg-white px-4 py-2 text-sm font-medium text-gray-700 outline-none hover:bg-gray-100 focus:border-blue-500"
+                aria-label="Filter tasks by employee"
+              >
+                <option value="All">All Employees</option>
+                {employees.map((employee) => (
+                  <option key={employee._id} value={employee._id}>
+                    {employee.firstName} {employee.lastName}
+                    {employee.employeeId ? ` (${employee.employeeId})` : ""}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
-          {/* Task list */}
+          {/* Main Task list */}
           {loading ? (
             <p className="py-10 text-center text-gray-500">Loading tasks...</p>
           ) : error ? (
