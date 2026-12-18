@@ -33,12 +33,9 @@ function Attendance() {
       setLoading(true);
       setError("");
 
-      const response = await axios.get(
-        `${API_URL}/api/attendances/`,
-        {
-          withCredentials: true,
-        },
-      );
+      const response = await axios.get(`${API_URL}/api/attendances/`, {
+        withCredentials: true,
+      });
 
       setAttendances(response.data.attendances || []);
     } catch (error) {
@@ -307,6 +304,10 @@ function Attendance() {
                     </th>
 
                     <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Check-in Time
+                    </th>
+
+                    <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Status
                     </th>
 
@@ -348,9 +349,22 @@ function Attendance() {
                           {formatDate(attendance.date)}
                         </td>
 
+                        {/* Check-in Time */}
+                        <td className="px-6 py-4 text-sm text-gray-600">
+                          {attendance.checkIn || "-"}
+                        </td>
+
                         {/* Status */}
                         <td className="px-6 py-4">
-                          <StatusBadge status={attendance.status} />
+                          <div className="flex flex-col gap-1">
+                            <StatusBadge status={attendance.status} />
+                            {attendance.status === "Present" &&
+                              attendance.checkIn && (
+                                <span className="text-xs text-gray-500">
+                                  Present at {attendance.checkIn}
+                                </span>
+                              )}
+                          </div>
                         </td>
 
                         {/* Action */}

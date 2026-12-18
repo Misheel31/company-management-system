@@ -144,10 +144,20 @@ export const createAttendance = async (req, res) => {
       });
     }
 
+    const recordedCheckIn =
+      checkIn ||
+      (status === "Present"
+        ? new Date().toLocaleTimeString("en-NP", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+          })
+        : undefined);
+
     const attendance = await Attendance.create({
       employeeId,
       date,
-      checkIn,
+      checkIn: recordedCheckIn,
       checkOut,
       status,
       notes,
