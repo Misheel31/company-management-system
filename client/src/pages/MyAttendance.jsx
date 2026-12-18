@@ -50,19 +50,24 @@ function MyAttendance() {
     fetchAttendance();
   }, [fetchAttendance]);
 
-  // Check today's attendance
-  const today = new Date();
+  // Get today's date using Nepal time
+  const todayDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kathmandu",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 
-  const startOfToday = new Date(today);
-  startOfToday.setHours(0, 0, 0, 0);
-
-  const endOfToday = new Date(today);
-  endOfToday.setHours(23, 59, 59, 999);
-
+  // Check today's attendance using Nepal calendar date
   const todayAttendance = attendances.find((record) => {
-    const recordDate = new Date(record.date);
+    const recordDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kathmandu",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(record.date));
 
-    return recordDate >= startOfToday && recordDate <= endOfToday;
+    return recordDate === todayDate;
   });
 
   // Mark Present
@@ -92,12 +97,30 @@ function MyAttendance() {
     }
   };
 
-  // Format date
+  // Format date in Nepal time
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString("en-GB", {
+      timeZone: "Asia/Kathmandu",
       day: "2-digit",
       month: "short",
       year: "numeric",
+    });
+  };
+
+  // Format check-in time in Nepal time
+  const formatCheckInTime = (time) => {
+    if (!time) return "-";
+
+    // Backend stores time as a string, e.g. "09:15 AM"
+    if (/^\d{1,2}:\d{2}\s?(AM|PM)$/i.test(time)) {
+      return time;
+    }
+
+    return new Date(time).toLocaleTimeString("en-US", {
+      timeZone: "Asia/Kathmandu",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
     });
   };
 
@@ -115,7 +138,7 @@ function MyAttendance() {
       <nav className="bg-white border-b px-6 py-4">
         <Link
           to="/my-dashboard"
-          className="flex items-center gap-2 text-gray-600 hover:text-blue-600"
+          className="flex items-center gap-2 text-gray-600 hover:text-blue-600 cursor-pointer"
         >
           <ArrowLeft size={18} />
           Back to Dashboard
@@ -135,7 +158,7 @@ function MyAttendance() {
 
           <button
             onClick={fetchAttendance}
-            className="flex items-center gap-2 border bg-white px-4 py-2 rounded-lg hover:bg-gray-100"
+            className="flex items-center gap-2 border bg-white px-4 py-2 rounded-lg hover:bg-gray-100 cursor-pointer"
           >
             <RefreshCw size={17} />
             Refresh
@@ -166,18 +189,32 @@ function MyAttendance() {
             </h2>
           </div>
 
-          <p className="text-gray-500 text-sm mb-5">{today.toDateString()}</p>
+          <p className="text-gray-500 text-sm mb-5">
+            {new Date().toLocaleDateString("en-GB", {
+              timeZone: "Asia/Kathmandu",
+              weekday: "long",
+              day: "2-digit",
+              month: "long",
+              year: "numeric",
+            })}
+          </p>
 
           {todayAttendance ? (
-            <div className="flex items-center gap-2 text-green-700 font-semibold">
-              <CalendarCheck size={20} />
-              You are marked Present today.
+            <div className="flex flex-wrap items-center gap-3 text-green-700 font-semibold">
+              <div className="flex items-center gap-2">
+                <CalendarCheck size={20} />
+                You are marked Present today.
+              </div>
+
+              <span className="text-sm font-normal text-gray-600">
+                Check-in: {formatCheckInTime(todayAttendance.checkIn)}
+              </span>
             </div>
           ) : (
             <button
               onClick={handleMarkPresent}
               disabled={processing}
-              className="flex items-center gap-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white px-6 py-3 rounded-lg font-medium transition"
+              className="flex items-center gap-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white px-6 py-3 rounded-lg font-medium transition cursor-pointer"
             >
               <CalendarCheck size={18} />
 
@@ -208,8 +245,8 @@ function MyAttendance() {
                 <thead className="bg-gray-50 text-gray-600">
                   <tr>
                     <th className="p-4">Date</th>
+                    <th className="p-4">Check-in Time</th>
                     <th className="p-4">Status</th>
-                    <th className="p-4">Notes</th>
                   </tr>
                 </thead>
 
@@ -217,6 +254,13 @@ function MyAttendance() {
                   {attendances.map((record) => (
                     <tr key={record._id} className="border-t hover:bg-gray-50">
                       <td className="p-4">{formatDate(record.date)}</td>
+
+                      <td className="p-4">
+                        <div className="flex items-center gap-2 text-gray-700">
+                          <Clock size={15} className="text-blue-500" />
+                          {formatCheckInTime(record.checkIn)}
+                        </div>
+                      </td>
 
                       <td className="p-4">
                         <span
@@ -231,8 +275,6 @@ function MyAttendance() {
                           {record.status}
                         </span>
                       </td>
-
-                      <td className="p-4">{record.notes || "-"}</td>
                     </tr>
                   ))}
                 </tbody>
