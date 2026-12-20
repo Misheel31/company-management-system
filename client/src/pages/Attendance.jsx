@@ -127,6 +127,32 @@ function Attendance() {
     });
   };
 
+  // Format check-in time in Nepal time
+  const formatCheckInTime = (checkIn, date) => {
+    if (!checkIn || !date) return "-";
+
+    // The checkIn string represents the UTC time of the attendance date.
+    const [time, period] = checkIn.split(" ");
+    let [hours, minutes] = time.split(":").map(Number);
+
+    if (period?.toUpperCase() === "PM" && hours !== 12) {
+      hours += 12;
+    } else if (period?.toUpperCase() === "AM" && hours === 12) {
+      hours = 0;
+    }
+
+    const utcDate = new Date(date);
+
+    utcDate.setUTCHours(hours, minutes, 0, 0);
+
+    return utcDate.toLocaleTimeString("en-US", {
+      timeZone: "Asia/Kathmandu",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Navbar />
@@ -351,7 +377,10 @@ function Attendance() {
 
                         {/* Check-in Time */}
                         <td className="px-6 py-4 text-sm text-gray-600">
-                          {attendance.checkIn || "-"}
+                          {formatCheckInTime(
+                            attendance.checkIn,
+                            attendance.date,
+                          )}
                         </td>
 
                         {/* Status */}
@@ -361,7 +390,11 @@ function Attendance() {
                             {attendance.status === "Present" &&
                               attendance.checkIn && (
                                 <span className="text-xs text-gray-500">
-                                  Present at {attendance.checkIn}
+                                  Present at{" "}
+                                  {formatCheckInTime(
+                                    attendance.checkIn,
+                                    attendance.date,
+                                  )}
                                 </span>
                               )}
                           </div>
