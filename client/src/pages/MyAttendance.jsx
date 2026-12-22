@@ -3,7 +3,9 @@ import { ArrowLeft, CalendarCheck, Clock, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/attendances`;
+const API = `${
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+}/api/attendances`;
 
 function MyAttendance() {
   const [attendances, setAttendances] = useState([]);
@@ -58,7 +60,7 @@ function MyAttendance() {
     day: "2-digit",
   }).format(new Date());
 
-  // Check today's attendance using Nepal calendar date
+  // Find today's attendance
   const todayAttendance = attendances.find((record) => {
     const recordDate = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Kathmandu",
@@ -99,6 +101,8 @@ function MyAttendance() {
 
   // Format date in Nepal time
   const formatDate = (date) => {
+    if (!date) return "-";
+
     return new Date(date).toLocaleDateString("en-GB", {
       timeZone: "Asia/Kathmandu",
       day: "2-digit",
@@ -107,16 +111,26 @@ function MyAttendance() {
     });
   };
 
-  // Format check-in time in Nepal time
-  const formatCheckInTime = (time) => {
-    if (!time) return "-";
+  // Convert existing UTC time strings to Nepal time
+  const formatCheckInTime = (checkIn, date) => {
+    if (!checkIn || !date) return "-";
 
-    // Backend stores time as a string, e.g. "09:15 AM"
-    if (/^\d{1,2}:\d{2}\s?(AM|PM)$/i.test(time)) {
-      return time;
+    const cleanedTime = checkIn.replace(/"/g, "").trim();
+    const [time, period] = cleanedTime.split(" ");
+
+    let [hours, minutes] = time.split(":").map(Number);
+
+    if (period?.toUpperCase() === "PM" && hours !== 12) {
+      hours += 12;
+    } else if (period?.toUpperCase() === "AM" && hours === 12) {
+      hours = 0;
     }
 
-    return new Date(time).toLocaleTimeString("en-US", {
+    const utcDate = new Date(date);
+
+    utcDate.setUTCHours(hours, minutes, 0, 0);
+
+    return utcDate.toLocaleTimeString("en-US", {
       timeZone: "Asia/Kathmandu",
       hour: "2-digit",
       minute: "2-digit",
@@ -124,6 +138,7 @@ function MyAttendance() {
     });
   };
 
+  // Loading screen
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -207,7 +222,11 @@ function MyAttendance() {
               </div>
 
               <span className="text-sm font-normal text-gray-600">
-                Check-in: {formatCheckInTime(todayAttendance.checkIn)}
+                Check-in:{" "}
+                {formatCheckInTime(
+                  todayAttendance.checkIn,
+                  todayAttendance.date,
+                )}
               </span>
             </div>
           ) : (
@@ -258,7 +277,8 @@ function MyAttendance() {
                       <td className="p-4">
                         <div className="flex items-center gap-2 text-gray-700">
                           <Clock size={15} className="text-blue-500" />
-                          {formatCheckInTime(record.checkIn)}
+
+                          {formatCheckInTime(record.checkIn, record.date)}
                         </div>
                       </td>
 

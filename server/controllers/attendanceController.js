@@ -1,6 +1,15 @@
 import Attendance from "../models/attendanceModel.js";
 import Employee from "../models/employeeModel.js";
 
+// Convert time to Nepal timezone
+const getNepalTime = (date = new Date()) =>
+  date.toLocaleTimeString("en-US", {
+    timeZone: "Asia/Kathmandu",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+
 export const checkInEmployee = async (req, res) => {
   try {
     const { employeeId } = req.params;
@@ -35,11 +44,7 @@ export const checkInEmployee = async (req, res) => {
       });
     }
 
-    const checkInTime = now.toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    });
+    const checkInTime = getNepalTime(now);
 
     const attendance = await Attendance.create({
       employeeId: employeeId,
@@ -96,11 +101,7 @@ export const checkOutEmployee = async (req, res) => {
         .json({ message: "Employee has already checked out today" });
     }
 
-    const checkOutTime = now.toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    });
+    const checkOutTime = getNepalTime(now);
 
     attendance.checkOut = checkOutTime;
 
@@ -145,14 +146,7 @@ export const createAttendance = async (req, res) => {
     }
 
     const recordedCheckIn =
-      checkIn ||
-      (status === "Present"
-        ? new Date().toLocaleTimeString("en-NP", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-          })
-        : undefined);
+      checkIn || (status === "Present" ? getNepalTime() : undefined);
 
     const attendance = await Attendance.create({
       employeeId,
