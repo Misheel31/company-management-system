@@ -113,10 +113,48 @@ function MyAttendance() {
     });
   };
 
-  // Display check-in time directly from backend
-  const formatCheckInTime = (time) => {
-    if (!time) return "-";
-    return time;
+  // Format check-in time consistently with Admin Attendance
+  const formatCheckInTime = (checkIn, attendanceDate) => {
+    if (!checkIn) return "-";
+
+    const cleanTime = checkIn.replace(/"/g, "").trim();
+
+    const recordDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kathmandu",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(attendanceDate));
+
+    // Records from 23 December 2026 onward
+    // are already stored in Nepal time.
+    if (recordDate >= "2026-12-23") {
+      return cleanTime;
+    }
+
+    // Convert older UTC clock strings to Nepal time
+    const match = cleanTime.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+
+    if (!match) return cleanTime;
+
+    let hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    const period = match[3].toUpperCase();
+
+    if (period === "PM" && hours !== 12) hours += 12;
+    if (period === "AM" && hours === 12) hours = 0;
+
+    const totalMinutes = (hours * 60 + minutes + 345) % 1440;
+
+    const newHours = Math.floor(totalMinutes / 60);
+    const newMinutes = totalMinutes % 60;
+
+    const newPeriod = newHours >= 12 ? "PM" : "AM";
+    const displayHours = newHours % 12 || 12;
+
+    return `${String(displayHours).padStart(2, "0")}:${String(
+      newMinutes,
+    ).padStart(2, "0")} ${newPeriod}`;
   };
 
   // Loading screen
@@ -203,7 +241,11 @@ function MyAttendance() {
               </div>
 
               <span className="text-sm font-normal text-gray-600">
-                Check-in: {formatCheckInTime(todayAttendance.checkIn)}
+                Check-in:{" "}
+                {formatCheckInTime(
+                  todayAttendance.checkIn,
+                  todayAttendance.date,
+                )}
               </span>
             </div>
           ) : (
@@ -232,7 +274,6 @@ function MyAttendance() {
           {attendances.length === 0 ? (
             <div className="text-center py-12 text-gray-500">
               <CalendarCheck size={35} className="mx-auto mb-3" />
-
               <p>No attendance records found.</p>
             </div>
           ) : (
@@ -255,7 +296,7 @@ function MyAttendance() {
                         <div className="flex items-center gap-2 text-gray-700">
                           <Clock size={15} className="text-blue-500" />
 
-                          {formatCheckInTime(record.checkIn)}
+                          {formatCheckInTime(record.checkIn, record.date)}
                         </div>
                       </td>
 

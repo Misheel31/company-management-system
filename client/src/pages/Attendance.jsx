@@ -139,9 +139,50 @@ function Attendance() {
   };
 
   // Display Nepal-local check-in time directly from backend
-  const formatCheckInTime = (checkIn) => {
+  const formatCheckInTime = (checkIn, attendanceDate) => {
     if (!checkIn) return "-";
-    return checkIn;
+
+    const cleanTime = String(checkIn).replace(/"/g, "").trim();
+
+    const parsedDate = new Date(attendanceDate);
+
+    if (!attendanceDate || Number.isNaN(parsedDate.getTime())) {
+      return cleanTime;
+    }
+
+    const recordDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kathmandu",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(parsedDate);
+
+    if (recordDate >= "2026-12-23") {
+      return cleanTime;
+    }
+
+    const match = cleanTime.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+
+    if (!match) return cleanTime;
+
+    let hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    const period = match[3].toUpperCase();
+
+    if (period === "PM" && hours !== 12) hours += 12;
+    if (period === "AM" && hours === 12) hours = 0;
+
+    const totalMinutes = (hours * 60 + minutes + 345) % 1440;
+
+    const newHours = Math.floor(totalMinutes / 60);
+    const newMinutes = totalMinutes % 60;
+
+    const newPeriod = newHours >= 12 ? "PM" : "AM";
+    const displayHours = newHours % 12 || 12;
+
+    return `${String(displayHours).padStart(2, "0")}:${String(
+      newMinutes,
+    ).padStart(2, "0")} ${newPeriod}`;
   };
 
   return (
@@ -366,7 +407,10 @@ function Attendance() {
 
                         {/* Check-in Time */}
                         <td className="px-6 py-4 text-sm text-gray-600">
-                          {formatCheckInTime(attendance.checkIn)}
+                          {formatCheckInTime(
+                            attendance.checkIn,
+                            attendance.date,
+                          )}{" "}
                         </td>
 
                         {/* Status */}
@@ -378,7 +422,10 @@ function Attendance() {
                               attendance.checkIn && (
                                 <span className="text-xs text-gray-500">
                                   Present at{" "}
-                                  {formatCheckInTime(attendance.checkIn)}
+                                  {formatCheckInTime(
+                                    attendance.checkIn,
+                                    attendance.date,
+                                  )}
                                 </span>
                               )}
                           </div>
