@@ -14,6 +14,16 @@ import Navbar from "./Navbar";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
+// Get today's date in Nepal
+const getNepalDate = () => {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kathmandu",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+};
+
 function Attendance() {
   const [attendances, setAttendances] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -22,10 +32,7 @@ function Attendance() {
   const [error, setError] = useState("");
 
   const [searchTerm, setSearchTerm] = useState("");
-
-  const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().split("T")[0],
-  );
+  const [selectedDate, setSelectedDate] = useState(getNepalDate);
 
   // Fetch attendance
   const fetchAttendance = async () => {
@@ -65,15 +72,18 @@ function Attendance() {
     fetchEmployees();
   }, []);
 
-  // Check whether attendance belongs to selected date
+  // Check whether attendance belongs to selected Nepal date
   const isSameDate = (attendanceDate, selectedDate) => {
-    const date = new Date(attendanceDate);
+    if (!attendanceDate) return false;
 
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
+    const date = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kathmandu",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(attendanceDate));
 
-    return `${year}-${month}-${day}` === selectedDate;
+    return date === selectedDate;
   };
 
   // Attendance for selected date
@@ -116,41 +126,22 @@ function Attendance() {
     );
   });
 
-  // Format date
+  // Format date in Nepal time
   const formatDate = (date) => {
     if (!date) return "-";
 
     return new Date(date).toLocaleDateString("en-US", {
+      timeZone: "Asia/Kathmandu",
       month: "short",
       day: "numeric",
       year: "numeric",
     });
   };
 
-  // Format check-in time in Nepal time
-  const formatCheckInTime = (checkIn, date) => {
-    if (!checkIn || !date) return "-";
-
-    // The checkIn string represents the UTC time of the attendance date.
-    const [time, period] = checkIn.split(" ");
-    let [hours, minutes] = time.split(":").map(Number);
-
-    if (period?.toUpperCase() === "PM" && hours !== 12) {
-      hours += 12;
-    } else if (period?.toUpperCase() === "AM" && hours === 12) {
-      hours = 0;
-    }
-
-    const utcDate = new Date(date);
-
-    utcDate.setUTCHours(hours, minutes, 0, 0);
-
-    return utcDate.toLocaleTimeString("en-US", {
-      timeZone: "Asia/Kathmandu",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    });
+  // Display Nepal-local check-in time directly from backend
+  const formatCheckInTime = (checkIn) => {
+    if (!checkIn) return "-";
+    return checkIn;
   };
 
   return (
@@ -293,13 +284,12 @@ function Attendance() {
             </div>
           </div>
 
-          {/* Loading */}
+          {/* Loading and Table */}
           {loading ? (
             <div className="flex items-center justify-center px-6 py-16">
               <div className="text-sm text-gray-500">Loading attendance...</div>
             </div>
           ) : filteredAttendance.length === 0 ? (
-            /* Empty State */
             <div className="px-6 py-16 text-center">
               <ClipboardEmpty />
 
@@ -312,7 +302,6 @@ function Attendance() {
               </p>
             </div>
           ) : (
-            /* Table */
             <div className="overflow-x-auto">
               <table className="w-full min-w-[700px]">
                 <thead>
@@ -377,24 +366,19 @@ function Attendance() {
 
                         {/* Check-in Time */}
                         <td className="px-6 py-4 text-sm text-gray-600">
-                          {formatCheckInTime(
-                            attendance.checkIn,
-                            attendance.date,
-                          )}
+                          {formatCheckInTime(attendance.checkIn)}
                         </td>
 
                         {/* Status */}
                         <td className="px-6 py-4">
                           <div className="flex flex-col gap-1">
                             <StatusBadge status={attendance.status} />
+
                             {attendance.status === "Present" &&
                               attendance.checkIn && (
                                 <span className="text-xs text-gray-500">
                                   Present at{" "}
-                                  {formatCheckInTime(
-                                    attendance.checkIn,
-                                    attendance.date,
-                                  )}
+                                  {formatCheckInTime(attendance.checkIn)}
                                 </span>
                               )}
                           </div>
