@@ -62,6 +62,8 @@ function MyAttendance() {
 
   // Find today's attendance
   const todayAttendance = attendances.find((record) => {
+    if (!record.date) return false;
+
     const recordDate = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Kathmandu",
       year: "numeric",
@@ -111,31 +113,10 @@ function MyAttendance() {
     });
   };
 
-  // Convert existing UTC time strings to Nepal time
-  const formatCheckInTime = (checkIn, date) => {
-    if (!checkIn || !date) return "-";
-
-    const cleanedTime = checkIn.replace(/"/g, "").trim();
-    const [time, period] = cleanedTime.split(" ");
-
-    let [hours, minutes] = time.split(":").map(Number);
-
-    if (period?.toUpperCase() === "PM" && hours !== 12) {
-      hours += 12;
-    } else if (period?.toUpperCase() === "AM" && hours === 12) {
-      hours = 0;
-    }
-
-    const utcDate = new Date(date);
-
-    utcDate.setUTCHours(hours, minutes, 0, 0);
-
-    return utcDate.toLocaleTimeString("en-US", {
-      timeZone: "Asia/Kathmandu",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    });
+  // Display check-in time directly from backend
+  const formatCheckInTime = (time) => {
+    if (!time) return "-";
+    return time;
   };
 
   // Loading screen
@@ -222,11 +203,7 @@ function MyAttendance() {
               </div>
 
               <span className="text-sm font-normal text-gray-600">
-                Check-in:{" "}
-                {formatCheckInTime(
-                  todayAttendance.checkIn,
-                  todayAttendance.date,
-                )}
+                Check-in: {formatCheckInTime(todayAttendance.checkIn)}
               </span>
             </div>
           ) : (
@@ -278,7 +255,7 @@ function MyAttendance() {
                         <div className="flex items-center gap-2 text-gray-700">
                           <Clock size={15} className="text-blue-500" />
 
-                          {formatCheckInTime(record.checkIn, record.date)}
+                          {formatCheckInTime(record.checkIn)}
                         </div>
                       </td>
 
